@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morning Light Plan</title>
+<meta name="claude:search" content="A sleep diary and daily light planner for people whose sleep runs late. Each evening you log when you woke, whether you went outside and dimmed your lights, and when you go to bed; it estimates your body clock and shows tomorrow's plan on a 24-hour dial. Dark night-sky design with a sun-gold accent. Similar to a sleep tracker or habit planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, friendly, honest. Talks to a person, not a patient.
+   IDEA: a 24-hour clock face showing tomorrow, like a sundial for your day.
+   PICTURE: the dial with sleep, morning light and dim-evening arcs.
+   COLOUR and TYPE: night-sky ink, sun gold, soft dusk blue; Space Grotesk + Inter.
+   LAYOUT: one column, plan dial first, check-in form, then progress and history. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ee,#11151f);--card:light-dark(#fff,#1a2030);--ink:light-dark(#151a26,#eef0f5);--mut:light-dark(#5b6272,#9aa3b5);--line:light-dark(#e2dfd6,#2a3246);--sun:#f5b625;--dim:light-dark(#5865d8,#8d98ff);--sleep:light-dark(#2b3550,#3b4766);--bad:#d9534f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:clamp(20px,4vw,40px) max(4vw,16px) 60px}
+h1,h2{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(30px,6vw,44px)}h2{font-size:22px;margin-top:1.6em}
+.mut{color:var(--mut)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0}
+.plan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:600px){.plan{grid-template-columns:minmax(0,1fr)}}
+.dial{width:100%;max-width:300px;aspect-ratio:1;margin:0 auto;display:block}
+ol.steps{list-style:none;margin:0;padding:0}
+ol.steps li{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+ol.steps li:last-child{border:0}
+.t{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input[type=time],input[type=date],select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%;max-width:220px}
+.row{display:flex;flex-wrap:wrap;gap:8px 18px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:400;min-height:44px;margin:2px 0}
+.chk input{width:22px;height:22px;accent-color:var(--sun)}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.go{background:var(--sun);border-color:var(--sun);color:#1b1500}
+button:focus-visible,input:focus-visible{outline:3px solid var(--dim);outline-offset:2px}
+.fig{position:relative;height:180px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.scroll{overflow-x:auto}.hide{display:none}
+.stack td{white-space:nowrap}
+.refs{padding-left:1.2em;font-size:15px}.refs li{margin:0 0 10px}.refs .mut{display:block;font-size:14px}
+.clock2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.big{font:700 28px/1.1 "Space Grotesk",system-ui,sans-serif;white-space:nowrap}
+.opt{display:grid;grid-template-columns:5.2em minmax(0,1fr) 7.2em;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.opt .bar{height:12px;border-radius:6px;background:var(--line)}.opt.pick .bar{background:var(--sun)}.opt.pick{font-weight:600}
+.opt.no{opacity:.45}.opt span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{border-left:4px solid var(--sun);padding:8px 12px;background:var(--card);border-radius:0 10px 10px 0}
+textarea{width:100%;height:90px;font:13px monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+@media(max-width:600px){table{font-size:13px}.stack tr:first-child{display:none}.stack tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mut)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){const t=c.closest('table');c.dataset.l=t.rows[0].cells[c.cellIndex]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<h1>Morning Light Plan</h1>
+<p class="mut">A daily plan to move a late body clock earlier with morning light, dim evenings and steady wake times. Pilot version. A wellness tool, not medical treatment.</p>
+
+<section id="setup" class="card hide">
+  <h2 style="margin-top:0">Start here</h2>
+  <p>Think about a normal weekend or holiday, with no alarm, when you sleep as long as you like.</p>
+  <form id="setupForm">
+    <div class="row">
+      <div><label for="sBed">I usually fall asleep at</label><input id="sBed" type="time" value="01:30" required></div>
+      <div><label for="sWake">and wake up at</label><input id="sWake" type="time" value="10:00" required></div>
+    </div>
+    <div class="row">
+      <div><label for="sGoal">I want to wake up at</label><input id="sGoal" type="time" value="07:00" required></div>
+      <div><label for="sLatest">Latest I can wake on work or school days</label><input id="sLatest" type="time" value="07:30" required></div>
+    </div>
+    <label for="sNeed">Sleep I need each night</label>
+    <select id="sNeed"><option value="7">7 hours</option><option value="7.5">7½ hours</option><option value="8" selected>8 hours</option><option value="8.5">8½ hours</option><option value="9">9 hours</option><option value="9.5">9½ hours</option><option value="10">10 hours</option></select>
+    <p class="small mut">Adults usually need at least 7 hours; teens 8 to 10.</p>
+    <label class="chk"><input id="sPhone" type="checkbox" checked> I usually use my phone in bed</label>
+    <p class="small mut">Your answers and diary stay on this device. Nothing is sent anywhere unless you copy it out yourself.</p>
+    <button class="go" type="submit">Make my plan</button>
+  </form>
+</section>
+
+<section id="app" class="hide">
+  <div class="card">
+    <div class="plan">
+      <svg id="dial" class="dial" viewBox="0 0 300 300" role="img" aria-label="Tomorrow's plan on a 24 hour dial"></svg>
+      <div>
+        <h2 style="margin-top:0" id="planTitle">Tomorrow's plan</h2>
+        <ol class="steps" id="steps"></ol>
+      </div>
+    </div>
+    <p id="status" class="note"></p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Your body clock (estimated)</h2>
+    <div class="clock2">
+      <div><div class="big" id="bodyNow"></div><div class="small mut" id="bodyNowL"></div></div>
+      <div><div class="big" id="natWake"></div><div class="small mut">when you'd wake with no alarm</div></div>
+    </div>
+    <p id="speed"></p>
+    <p id="change" class="mut"></p>
+    <h2 id="whyT">Why this wake time?</h2>
+    <p class="small mut">Each evening the model tries every wake time on your estimated clock and predicts how far from the goal you'll be tomorrow night. It picks the closest one you're allowed. Your hour of morning light starts when you wake, so choosing the wake time is choosing when your light comes.</p>
+    <div id="why"></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Evening check-in</h2>
+    <p class="small mut">Do this before bed, then set your alarm for tomorrow's wake time.</p>
+    <form id="logForm">
+      <label for="lDate">Day</label><input id="lDate" type="date" required>
+      <div class="row">
+        <div><label for="lWake">I woke up at</label><input id="lWake" type="time" required></div>
+        <div><label for="lBed">I'm going to sleep at</label><input id="lBed" type="time" required></div>
+      </div>
+      <label class="chk"><input id="lAlarm" type="checkbox" checked> I used an alarm (or someone woke me)</label>
+      <label class="chk"><input id="lOut" type="checkbox"> I was outside within an hour of waking (about an hour)</label>
+      <label class="chk"><input id="lDim" type="checkbox"> I dimmed lights and screens for the 3 hours before bed</label>
+      <label class="chk"><input id="lPhone" type="checkbox"> I'll use my phone in bed tonight</label>
+      <button class="go" type="submit">Save and update my plan</button>
+    </form>
+  </div>
+
+  <h2>My progress</h2>
+  <p class="small mut">Estimated hours your body clock runs later than the goal (<span id="goalSpan"></span>). The shaded band shows how unsure the estimate is. Days without an alarm teach the app the most.</p>
+  <div class="card"><div class="fig"><svg id="trend"></svg></div></div>
+
+  <h2>Diary</h2>
+  <div class="card"><table id="hist" class="stack"></table>
+    <div class="row" style="margin-top:12px"><button id="undo" type="button">Delete last day</button><button id="exp" type="button">Copy my diary (for the study)</button><button id="reset" type="button">Start over</button></div>
+    <textarea id="csv" class="hide" readonly aria-label="Diary as CSV"></textarea>
+    <p id="msg" class="small mut"></p>
+  </div>
+
+  <h2>How it works</h2>
+  <p>Your body clock is reset mostly by light. Bright light soon after you wake moves it earlier; light late in the evening moves it later. The app uses a published model of the human clock (Forger, Jewett and Kronauer, 1999; full sources below) to track your clock from your diary, and each evening it tries every wake time from 1 hour before your goal to 5 hours after it, to find the one that brings you closest to the goal. On mornings you wake up on your own, without an alarm, your wake time is used as a check, and the app learns whether your clock tends to run fast or slow.</p>
+  <p>To stay realistic, it never asks you to wake more than one hour earlier than your last alarm morning, or later than your latest work or school wake time. Bedtime is set by the sleep you said you need.</p>
+  <h2>The science behind this</h2>
+  <p class="small mut">The app runs a computer model built from published research. These are the sources it uses and what each one adds.</p>
+  <ol class="refs">
+    <li><b>Body-clock model.</b> Forger DB, Jewett ME, Kronauer RE (1999). A simpler model of the human circadian pacemaker. <i>Journal of Biological Rhythms</i> 14(6):532–537. <span class="mut">The equations and settings that turn a day of light into a clock shift, including the eye adapting to bright light.</span></li>
+    <li><b>Average clock speed.</b> Duffy JF et al. (2011). Sex difference in the near-24-hour intrinsic period of the human circadian timing system. <i>PNAS</i> 108(Suppl 3):15602–15608. <span class="mut">The average body-clock day of 24.15 hours used for the "average person" each plan is tested on.</span></li>
+    <li><b>Learning from your diary.</b> Kalman RE (1960). A new approach to linear filtering and prediction problems. <i>Journal of Basic Engineering</i> 82(1):35–45. <span class="mut">The method that blends each alarm-free morning with the model's prediction and learns your clock's personal drift.</span></li>
+    <li><b>First guess from weekend sleep.</b> Roenneberg T, Wirz-Justice A, Merrow M (2003). Life between clocks: daily temporal patterns of human chronotypes. <i>Journal of Biological Rhythms</i> 18(1):80–90. <span class="mut">Using the middle of sleep on free days (no alarm) as a marker of body-clock timing.</span></li>
+    <li><b>Why teens and young adults run late.</b> Roenneberg T et al. (2004). A marker for the end of adolescence. <i>Current Biology</i> 14(24):R1038–R1039. <span class="mut">Shows body clocks get later through the teen years, peaking around age 20.</span></li>
+    <li><b>Sleep need.</b> Watson NF et al. (2015). Recommended amount of sleep for a healthy adult: a joint consensus statement of the American Academy of Sleep Medicine and Sleep Research Society. <i>Sleep</i> 38(6):843–844. Paruthi S et al. (2016). Recommended amount of sleep for pediatric populations: a consensus statement of the American Academy of Sleep Medicine. <i>Journal of Clinical Sleep Medicine</i> 12(6):785–786. <span class="mut">At least 7 hours for adults and 8 to 10 hours for ages 13 to 18, which sets the choices for sleep need.</span></li>
+    <li><b>Background for the project.</b> St Hilaire MA et al. (2012). Human phase response curve to a 1 h pulse of bright white light. <i>Journal of Physiology</i> 590(13):3035–3045. Chang AM, Scheer FAJL, Czeisler CA (2011). The human circadian system adapts to prior photic history. <i>Journal of Physiology</i> 589(5):1095–1102. <span class="mut">Used in the earlier research stages: which times of day light moves the clock earlier or later, and how dim evenings make later light stronger (why the plan says phone away).</span></li>
+  </ol>
+  <p class="small mut">Assumptions made by the student researcher, not taken from a paper: about 10,000 lux outdoors, 150 lux indoors, 10 lux when dimmed, 40 lux from a phone in bed; waking without an alarm at 7:00 means you're on target; a ±1 hour error for that check. The pilot study is meant to test these.</p>
+  <h2>Who it's for</h2>
+  <p>People whose body clock has drifted <b>late</b>: you can't fall asleep until well after you'd like, and mornings are hard, but you sleep fine when you can sleep late. This is very common in teens and young adults, and after late nights, holidays or travel.</p>
+  <p><b>It doesn't help with</b> insomnia (trouble sleeping even when you can sleep late), sleep apnea (loud snoring, gasping, choking at night), narcolepsy, restless legs, night-shift work, or a clock that runs <b>early</b> (very sleepy by 8 PM, awake at 4 AM). If any of those sound like you, see a doctor. If you have bipolar disorder, an eye condition, or take medicine that makes you sensitive to light, check with a doctor before changing your light habits.</p>
+  <p class="note small">This is a wellness and education tool from a student research project. It does not diagnose or treat any condition. If you often feel very sleepy in the day, or feel low or anxious, talk to a doctor (and a parent, if you're under 18). Don't drive when drowsy.</p>
+</section>
+</main>
+
+<script>
+{
+/*ENGINE*/
+// Stage 7 model (sleep_forger.py) in JavaScript. Hours are clock hours; error < 0 means the body clock is late.
+const PI = Math.PI, TAU = 24.15, DT = 0.1, TEST_SD = 1.0;      // average clock period; diary check accuracy (assumed ±1 h)
+const wrap = v => ((v + 12) % 24 + 24) % 24 - 12;               // keep a time difference between -12 and +12 h
+function rates([x, xc, n], lux, tau = TAU, sens = 1) {          // Forger 1999: how fast the clock changes right now
+  const a = sens * 0.05 * Math.sqrt(lux / 9500);                // how strongly the eye picks up this light
+  const B = 33.75 * a * (1 - n) * (1 - 0.4 * x) * (1 - 0.4 * xc);  // light signal reaching the clock
+  return [PI / 12 * (xc + B),
+          PI / 12 * (0.23 * (xc - 4 / 3 * xc ** 3) - x * ((24 / (0.99669 * tau)) ** 2 + 0.55 * B)),
+          60 * (a * (1 - n) - 0.0075 * n)];
+}
+function luxAt(h, d) {                                          // light at the eye: d = {wake, bed, out, dim, phone}
+  const since = ((h - d.wake) % 24 + 24) % 24, awake = ((d.bed - d.wake) % 24 + 24) % 24 || 16;
+  if (since < awake) return since < 1 ? (d.out ? 10000 : 150) : (since >= awake - 3 && d.dim ? 10 : 150);
+  return since < awake + 1 && d.phone ? 40 : 0;                 // first hour in bed: phone screen, then dark
+}
+function oneDay(s, d, tau, sens) {                              // step through one day, midnight to midnight (RK4)
+  const add = (p, k, f) => p.map((v, i) => v + f * k[i]);
+  for (let i = 0; i < 24 / DT; i++) {
+    const lux = luxAt(i * DT + 1e-9, d);
+    const k1 = rates(s, lux, tau, sens), k2 = rates(add(s, k1, DT / 2), lux, tau, sens);
+    const k3 = rates(add(s, k2, DT / 2), lux, tau, sens), k4 = rates(add(s, k3, DT), lux, tau, sens);
+    s = s.map((v, j) => v + DT / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]));
+  }
+  return s;
+}
+const phase = s => ((21 + (Math.atan2(-s[1], s[0]) - PI) * 12 / PI) % 24 + 24) % 24;
+// Times inside the model are shifted so the goal wake time is always 7:00 (the routine tested in Stage 7).
+const models = {};
+function model(need) {                                          // average person settled on the goal routine for this sleep need
+  if (!models[need]) {
+    let s = [-1, 0, 0]; const goal = {wake: 7, bed: 7 - need, out: true, dim: true, phone: false};
+    for (let i = 0; i < 60; i++) s = oneDay(s, goal);
+    models[need] = {avg: s, target: phase(s)};
+  }
+  return models[need];
+}
+const TARGET = model(8).target;
+function avgAt(e, need = 8) {                                   // average clock that is e hours off target
+  const {avg, target} = model(need), th = PI + (target + e - 21) * PI / 12, r = Math.hypot(avg[0], avg[1]);
+  return [r * Math.cos(th), -r * Math.sin(th), avg[2]];
+}
+function bestWake(e, lo = 6, hi = 12, need = 8) {               // try each wake time; keep the one closest to target tomorrow
+  const options = [];
+  for (let w = 6; w <= 12 + 1e-9; w += 0.5) {                   // goal - 1 h to goal + 5 h; all shown so the app can explain
+    const after = wrap(phase(oneDay(avgAt(e, need), {wake: w, bed: w + 24 - need, out: true, dim: true, phone: false})) - model(need).target);
+    options.push({wake: w, after, allowed: w >= lo - 1e-9 && w <= hi + 1e-9});
+  }
+  const best = options.filter(o => o.allowed).reduce((a, b) => Math.abs(b.after) < Math.abs(a.after) ? b : a);
+  return {wake: best.wake, after: best.after, options};
+}
+const mid = (bed, wake) => bed + (((wake - bed) % 24 + 24) % 24) / 2;   // middle of the night's sleep
+function track(p, logs) {                                       // replay the diary: Kalman filter on [error, drift]
+  const need = p.need || 8, sh = (p.goal ?? 7) - 7, T = model(need).target;   // sh: shift from the user's goal to 7:00
+  let g = wrap(7 - need / 2 - mid(p.bed - sh, p.wake - sh)), dr = 0, P = [[1, 0], [0, 0.04]];  // first guess: weekend mid-sleep
+  let lastWake = p.wake - sh; const hist = [], byDate = {};
+  logs.forEach(l => byDate[l.date] = l);
+  const days = logs.length ? dateRange(p.start, logs[logs.length - 1].date) : [];
+  for (const date of days) {
+    const l = byDate[date] || {date, wake: p.wake, bed: p.bed, alarm: true, out: false, dim: false, phone: p.phone, gap: true};
+    const e = {...l, wake: l.wake - sh, bed: l.bed - sh};
+    if (!e.alarm) {                                             // woke on your own: wake time is a noisy check of the clock
+      const S = P[0][0] + TEST_SD ** 2, K = [P[0][0] / S, P[1][0] / S], r = wrap(wrap(7 - e.wake) - g);
+      g += K[0] * r; dr += K[1] * r;
+      P = [[P[0][0] - K[0] * P[0][0], P[0][1] - K[0] * P[0][1]], [P[1][0] - K[1] * P[0][0], P[1][1] - K[1] * P[0][1]]];
+    }
+    g = wrap(wrap(phase(oneDay(avgAt(g, need), e)) - T) + dr);  // what today's light did, plus this person's drift
+    P = [[P[0][0] + P[0][1] + P[1][0] + P[1][1] + 0.01, P[0][1] + P[1][1]], [P[1][0] + P[1][1], P[1][1] + 0.0001]];
+    if (e.alarm) lastWake = e.wake;                            // ramp from the last alarm day, not a weekend sleep-in
+    hist.push({date, g, sd: Math.sqrt(P[0][0]), drift: dr, gap: !!e.gap, checked: !e.alarm, plan: planFor(p, g, lastWake)});
+  }
+  const plan = hist.length ? hist[hist.length - 1].plan : planFor(p, g, lastWake);
+  return {g, sd: Math.sqrt(P[0][0]), drift: dr, hist, plan};
+}
+function planFor(p, g, lastWake) {                              // tomorrow's wake, back in the user's real clock times
+  const need = p.need || 8, sh = (p.goal ?? 7) - 7;
+  const hi = Math.min(12, wrap(p.latest - sh - 7) + 7), lo = Math.min(hi, Math.max(6, Math.round((lastWake - 1) * 2) / 2));
+  const b = bestWake(g, lo, hi, need);
+  return {...b, wake: b.wake + sh, options: b.options.map(o => ({...o, wake: o.wake + sh}))};
+}
+function dateRange(a, b) {                                      // every date from a to b (YYYY-MM-DD, local)
+  const out = [], d = new Date(a + "T12:00");
+  while (ymd(d) <= b) { out.push(ymd(d)); d.setDate(d.getDate() + 1); }
+  return out;
+}
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/*END*/
+if (typeof document === "undefined") { globalThis.E = {rates, luxAt, oneDay, phase, TARGET, avgAt, bestWake, track, wrap, mid}; }
+else {
+// ---------- page ----------
+const $ = id => document.getElementById(id), KEY = "morningLightPlan.v1";
+const toH = s => { const [h, m] = s.split(":").map(Number); return h + m / 60; };
+const toS = h => { h = ((h % 24) + 24) % 24; let H = Math.floor(h), M = Math.round((h - H) * 60); if (M === 60) { H = (H + 1) % 24; M = 0; } return `${String(H).padStart(2, "0")}:${String(M).padStart(2, "0")}`; };
+const fmt = h => { const [H, M] = toS(h).split(":").map(Number); return `${(H % 12) || 12}:${String(M).padStart(2, "0")} ${H < 12 ? "AM" : "PM"}`; };
+const dur = h => { const a = Math.round(Math.abs(h) * 60); return a < 60 ? `${a} min` : `${Math.floor(a / 60)} h${a % 60 ? " " + a % 60 + " min" : ""}`; };
+let st = {profile: null, logs: []};
+try { st = JSON.parse(localStorage.getItem(KEY)) || st; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { $("msg").textContent = "This browser isn't saving data. Copy your diary often."; } };
+
+function render() {
+  $("setup").classList.toggle("hide", !!st.profile); $("app").classList.toggle("hide", !st.profile);
+  if (!st.profile) return;
+  const p = st.profile, r = track(p, st.logs), W = r.plan.wake, bed = W - (p.need || 8); $("goalSpan").textContent = `asleep ${fmt((p.goal ?? 7) - (p.need || 8))} to ${fmt(p.goal ?? 7)}`;
+  const steps = [[W, "var(--sun)", "Wake up. No snooze."], [W, "var(--sun)", `Go outside for an hour, until ${fmt(W + 1)}. This is the light that pulls your clock earlier. A walk or commute outside counts; cloudy days still work.`],
+    [bed - 3, "var(--dim)", "Dim the lights. Night mode on screens, lamps instead of ceiling lights."], [bed, "var(--sleep)", "Lights out, phone away from the bed."]];
+  $("steps").innerHTML = steps.map(([t, c, s]) => `<li><span class="t"><span class="dot" style="background:${c}"></span>${fmt(t)}</span><span>${s}</span></li>`).join("");
+  const late = -r.g, unsure = dur(r.sd);
+  $("status").textContent = Math.abs(r.g) <= 0.5 ? `Your body clock looks on target (give or take ${unsure}). Keep the same times to stay there.`
+    : `Your body clock is about ${dur(late)} ${late > 0 ? "later" : "earlier"} than the goal (give or take ${unsure}). ${r.hist.length ? "" : "Check in each evening and the plan will adjust."}`;
+  drawDial(W, bed); drawTrend(r.hist); drawClock(r, W);
+  $("hist").innerHTML = "<tr><th>Day</th><th>Woke</th><th>Sleep</th><th>Alarm</th><th>Outside</th><th>Dim</th><th>Phone</th><th>Clock est.</th></tr>" +
+    st.logs.slice().reverse().map(l => { const d = r.hist.find(x => x.date === l.date); return `<tr><td>${l.date.slice(5)}</td><td>${fmt(l.wake)}</td><td>${fmt(l.bed)}</td>${[l.alarm, l.out, l.dim, l.phone].map(b => `<td>${b ? "yes" : "no"}</td>`).join("")}<td>${d.g < 0 ? dur(d.g) + " late" : dur(d.g) + " early"}</td></tr>`; }).join("");
+  const today = ymd(new Date()); $("lDate").value = today; $("lDate").max = today;
+  $("lWake").value = toS(st.logs.length ? W : p.wake); $("lBed").value = toS(bed); $("lPhone").checked = false; $("lAlarm").checked = true;
+}
+function drawClock(r, W) {                                     // make the adaptive part visible
+  const p = st.profile;
+  $("bodyNow").textContent = fmt(W + r.g);
+  $("bodyNowL").textContent = `what your body feels like at ${fmt(W)} on your phone`;
+  $("natWake").textContent = fmt((p.goal ?? 7) - r.g);
+  const checks = r.hist.filter(d => d.checked).length, mpd = Math.round(r.drift * 60);
+  $("speed").textContent = !checks ? "Still learning your personal clock speed. Mornings you wake up on your own, without an alarm, teach the app the most."
+    : Math.abs(mpd) < 2 ? `After ${checks} alarm-free morning${checks > 1 ? "s" : ""}, your clock seems to move at about the average speed on this plan.`
+    : `After ${checks} alarm-free morning${checks > 1 ? "s" : ""}, your clock seems to drift about ${Math.abs(mpd)} min a day ${mpd < 0 ? "later" : "earlier"} than an average person's on this plan, so your wake time is adjusted for that.`;
+  const h = r.hist, a = h[h.length - 2], b = h[h.length - 1];
+  $("change").textContent = !b ? "" : !a ? `First check-in done. Tomorrow's wake time: ${fmt(b.plan.wake)}.`
+    : `Since yesterday: your estimated clock moved ${dur(b.g - a.g)} ${b.g > a.g ? "earlier" : "later"}, and the wake time changed from ${fmt(a.plan.wake)} to ${fmt(b.plan.wake)}${a.plan.wake === b.plan.wake ? " (no change)" : ""}.${b.checked ? " Today's alarm-free wake-up was used to correct the estimate." : ""}`;
+  $("whyT").textContent = `Why ${fmt(W)}?`;
+  const shown = r.plan.options.filter(o => o.allowed || Math.abs(o.wake - W) <= 2 || o.wake === (p.goal ?? 7));
+  const mx = Math.max(...shown.map(o => Math.abs(o.after)), 0.5);
+  $("why").innerHTML = shown.map(o => `<div class="opt${o.wake === W ? " pick" : ""}${o.allowed ? "" : " no"}"><span>${fmt(o.wake)}</span><div><div class="bar" style="width:${Math.max(3, 100 * Math.abs(o.after) / mx)}%"></div></div><span>${Math.abs(o.after) < 0.08 ? "on goal" : dur(o.after) + (o.after < 0 ? " late" : " early")}${o.allowed ? "" : "*"}</span></div>`).join("")
+    + `<p class="small mut">Predicted distance from the goal tomorrow night. * Not allowed now: more than 1 hour earlier than your last alarm morning, or after your latest work or school wake time.</p>`;
+}
+function arc(a0, a1, rad) {                                     // arc on the 24 h dial from hour a0 to a1
+  const pt = h => { const t = (h / 24) * 2 * Math.PI - Math.PI / 2; return [150 + rad * Math.cos(t), 150 + rad * Math.sin(t)]; };
+  const span = ((a1 - a0) % 24 + 24) % 24, [x0, y0] = pt(a0), [x1, y1] = pt(a0 + span);
+  return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${rad} ${rad} 0 ${span > 12 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+}
+function drawDial(W, bed) {
+  const ticks = [0, 6, 12, 18].map(h => { const t = h / 24 * 2 * Math.PI - Math.PI / 2; return `<text x="${150 + 128 * Math.cos(t)}" y="${154 + 128 * Math.sin(t)}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">${["midnight", "6 AM", "noon", "6 PM"][h / 6]}</text>`; }).join("");
+  $("dial").innerHTML = `<circle cx="150" cy="150" r="100" fill="none" stroke="var(--line)" stroke-width="22"/>
+    <path d="${arc(bed, W, 100)}" stroke="var(--sleep)" stroke-width="22" fill="none"/>
+    <path d="${arc(W, W + 1, 100)}" stroke="var(--sun)" stroke-width="22" fill="none"/>
+    <path d="${arc(bed - 3, bed, 100)}" stroke="var(--dim)" stroke-width="22" fill="none"/>
+    ${ticks}<text x="150" y="140" text-anchor="middle" font-size="14" fill="currentColor" opacity=".7">wake at</text>
+    <text x="150" y="172" text-anchor="middle" font-size="30" font-weight="700" fill="currentColor" font-family="Space Grotesk">${fmt(W)}</text>`;
+}
+function drawTrend(h) {
+  const s = $("trend"), Wd = s.clientWidth || 600, H = s.clientHeight || 180;
+  if (!h.length) { s.innerHTML = `<text x="12" y="30" fill="currentColor" opacity=".6" font-size="14">Your progress appears after your first check-in.</text>`; return; }
+  const top = Math.max(1, ...h.map(d => -d.g + d.sd)), bot = Math.min(-0.5, ...h.map(d => -d.g - d.sd));
+  const x = i => 40 + (Wd - 56) * (h.length > 1 ? i / (h.length - 1) : 0.5), y = v => 12 + (H - 36) * (top - v) / (top - bot);
+  const band = h.map((d, i) => `${x(i)},${y(-d.g + d.sd)}`).concat(h.map((d, i) => `${x(i)},${y(-d.g - d.sd)}`).reverse()).join(" ");
+  const grid = [Math.ceil(bot), 0, Math.floor(top)].filter((v, i, a) => a.indexOf(v) === i).map(v => `<line x1="40" x2="${Wd - 16}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="34" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${v === 0 ? "goal" : v + " h"}</text>`).join("");
+  s.innerHTML = `${grid}<polygon points="${band}" fill="var(--sun)" opacity=".18"/><polyline points="${h.map((d, i) => `${x(i)},${y(-d.g)}`).join(" ")}" fill="none" stroke="var(--sun)" stroke-width="3"/>
+    ${h.map((d, i) => `<circle cx="${x(i)}" cy="${y(-d.g)}" r="${d.gap ? 2 : 4}" fill="var(--sun)"/>`).join("")}<text x="40" y="${H - 6}" font-size="12" fill="currentColor" opacity=".6">${h[0].date.slice(5)}</text><text x="${Wd - 16}" y="${H - 6}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${h[h.length - 1].date.slice(5)}</text>`;
+}
+$("setupForm").addEventListener("submit", ev => {
+  ev.preventDefault();
+  st = {profile: {bed: toH($("sBed").value), wake: toH($("sWake").value), latest: toH($("sLatest").value), goal: toH($("sGoal").value), need: +$("sNeed").value, phone: $("sPhone").checked, start: ymd(new Date())}, logs: []};
+  save(); render();
+});
+$("logForm").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const l = {date: $("lDate").value, wake: toH($("lWake").value), bed: toH($("lBed").value), alarm: $("lAlarm").checked, out: $("lOut").checked, dim: $("lDim").checked, phone: $("lPhone").checked, saved: new Date().toISOString()};
+  if (l.date < st.profile.start) st.profile.start = l.date;
+  st.logs = st.logs.filter(x => x.date !== l.date).concat(l).sort((a, b) => a.date < b.date ? -1 : 1);
+  save(); render(); $("msg").textContent = "Saved. Set your alarm for " + $("dial").querySelector("text:last-child").textContent + ".";
+});
+$("undo").addEventListener("click", () => { st.logs.pop(); save(); render(); });
+$("reset").addEventListener("click", ev => {
+  if (ev.target.dataset.sure) { st = {profile: null, logs: []}; save(); ev.target.textContent = "Start over"; delete ev.target.dataset.sure; render(); }
+  else { ev.target.dataset.sure = 1; ev.target.textContent = "Tap again to erase everything"; }
+});
+$("exp").addEventListener("click", async () => {
+  const p = st.profile, r = track(p, st.logs);
+  const rows = [`weekend_sleep,${toS(p.bed)},weekend_wake,${toS(p.wake)},latest_wake,${toS(p.latest)},start,${p.start}`, "date,wake,sleep,alarm,outside,dim,phone,est_hours_late,est_sd,drift_h_per_day,next_wake_plan"]
+    .concat(st.logs.map(l => { const d = r.hist.find(x => x.date === l.date); return [l.date, toS(l.wake), toS(l.bed), +l.alarm, +l.out, +l.dim, +l.phone, (-d.g).toFixed(2), d.sd.toFixed(2), d.drift.toFixed(3), toS(d.plan.wake)].join(","); }));
+  const t = $("csv"); t.value = rows.join("\n"); t.classList.remove("hide");
+  try { await navigator.clipboard.writeText(t.value); $("msg").textContent = "Copied. Paste it into a message to the study team."; }
+  catch (e) { t.select(); $("msg").textContent = "Select the text above and copy it."; }
+});
+const ro = new ResizeObserver(() => st.profile && drawTrend(track(st.profile, st.logs).hist)); ro.observe($("trend"));
+render();
+}
+}
+</script>
+</body>
+</html>
